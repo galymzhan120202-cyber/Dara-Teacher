@@ -1,6 +1,6 @@
 import {captionCues} from './model.mjs';
 
-export const PRESENTATION_REVISION='2026-11-20-daraustaz-site-cta-v2';
+export const PRESENTATION_REVISION='2026-11-22-profile-link-cta-v3';
 
 export function countdownState(scene,local) {
   if(!scene.pauseSeconds)return null;

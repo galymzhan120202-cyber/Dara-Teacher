@@ -22,7 +22,7 @@ export function localizedTheme(theme, language) {
   result.language = languageOf(language);
   if (result.language === 'ru') result.cta = {...result.cta,
     label:'DARAUSTAZ — ДЛЯ УЧИТЕЛЕЙ', headline:'Заходите на сайт\nDaraUstaz',
-    body:'ustaz.daralearn.kz', action:'Ссылка в описании'};
+    body:'ustaz.daralearn.kz', action:'Instagram / YouTube:\nссылка в профиле'};
   return result;
 }
 export function callToAction(language) {
