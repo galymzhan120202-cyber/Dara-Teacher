@@ -82,7 +82,8 @@
   },
   "content": {
     "mode": "verified",
-    "revision": "2026-11-27-qmj-math-v4"
+    "revision": "2026-11-27-qmj-math-v4",
+    "autoSources": true
   },
   "buffer": {
     "enabled": false,

@@ -165,6 +165,19 @@ function materialVisual(ctx,scene,asset,t,theme,topY) {
   smallText(ctx,asset.kind==='authored-example'?(theme.language==='ru'?'Авторский пример по учебной цели':'Оқу мақсаты бойынша авторлық мысал'):(theme.language==='ru'?'Оригинал: казахский язык':'Түпнұсқа: қазақша'),98,y+h-35,22,c.muted,f,500);
 }
 
+function lessonVisual(ctx,scene,layout,theme) {
+  const {colors:c,font:{family:f}}=theme,y=layout.materialTop,h=1470-y,rowH=(h-240)/2;
+  scene.lesson.cards.forEach((text,i)=>{
+    const top=y+i*(rowH+12);
+    roundRect(ctx,72,top,888,rowH,24,c.white,c.line);
+    smallText(ctx,String(i+1).padStart(2,'0'),100,top+26,28,c.primary,f,800);
+    paintText(ctx,layout.lessonCards[i],166,top+(rowH-layout.lessonCards[i].height)/2,c.ink);
+  });
+  roundRect(ctx,72,1270,888,200,22,c.line);
+  paintText(ctx,layout.lessonQuote,98,1284,c.ink);
+  smallText(ctx,scene.lesson.sourceLabel,98,1437,22,c.muted,f,550);
+}
+
 export function makeRenderer(theme, timeline, {width = 1080, height = 1920, fontPath, captions = false, assets = new Map()} = {}) {
   if (!Number.isInteger(width) || !Number.isInteger(height) || width < 180 || width > 2160 || width % 2 || height % 2 || width * 16 !== height * 9) throw new Error('Video size must be even pixels with a 9:16 aspect ratio (e.g. 1080×1920)');
   const fontKey=fontPath+'|'+theme.font.family;
@@ -175,14 +188,17 @@ export function makeRenderer(theme, timeline, {width = 1080, height = 1920, font
   for(const scene of timeline.scenes)if(scene.visual==='asset'&&!assets.has(scene.assetId))throw new Error('Verified visual missing: '+scene.assetId);
   const layouts = timeline.scenes.map(scene => {
     const content = scene.kind === 'cta' ? theme.cta : scene;
-    const headline = fitText(ctx, content.headline, {width: 816, height: scene.visual==='asset'?260:scene.kind === 'cta' ? 260 : 350, size: scene.visual==='asset'?86:scene.kind === 'cta' ? 94 : 96, min: 62, weight: 800, family: f});
+    const sourceVisual=['asset','lesson'].includes(scene.visual);
+    const headline = fitText(ctx, content.headline, {width: 816, height: sourceVisual?260:scene.kind === 'cta' ? 260 : 350, size: sourceVisual?86:scene.kind === 'cta' ? 94 : 96, min: 62, weight: 800, family: f});
     const body = content.body ? fitText(ctx, content.body, {width: 800, height: 210, size: 39, min: 32, weight: 450, family: f}) : null;
     const label = fitText(ctx, content.label, {width:816, height:48, size:27, min:23, weight:700, family:f});
     const action = scene.kind === 'cta' ? fitText(ctx, theme.cta.action, {width:680, height:100, size:40, min:30, weight:700, family:f}) : null;
     const steps = scene.steps?.map(text => fitText(ctx, text, {width:660, height:98, size:40, min:32, weight:650, family:f}));
-    const materialTop=scene.visual==='asset'?Math.max(580,336+headline.height+(body?.height||0)+36):null;
+    const materialTop=sourceVisual?Math.max(580,336+headline.height+(body?.height||0)+36):null;
     if(materialTop&&materialTop>850)throw new Error('Material heading leaves too little space for the source image');
-    return {headline, body, label, action, steps,materialTop};
+    const lessonCards=scene.visual==='lesson'?scene.lesson.cards.map(text=>fitText(ctx,text,{width:760,height:(1470-materialTop-240)/2-24,size:44,min:32,weight:700,family:f})):null;
+    const lessonQuote=scene.visual==='lesson'?fitText(ctx,scene.lesson.quote,{width:830,height:144,size:28,min:24,weight:500,family:f}):null;
+    return {headline, body, label, action, steps,materialTop,lessonCards,lessonQuote};
   });
 
   const cues=captions?captionCues(timeline).map(cue=>({...cue,layout:fitText(ctx,cue.text,{width:780,height:118,size:46,min:34,weight:700,family:f})})):[];
@@ -209,8 +225,8 @@ export function makeRenderer(theme, timeline, {width = 1080, height = 1920, font
     // The opening question and source image must be readable on the first frame.
     const entry = scene.kind === 'hook' ? 1 : ease(local / .7);
     ctx.save(); ctx.globalAlpha = .25 + entry * .75; ctx.translate(0, (1 - entry) * 38);
-    const headingY=scene.visual==='asset'?304:368;
-    paintText(ctx, layout.label, 96, scene.visual==='asset'?244:290, c.primary);
+    const headingY=['asset','lesson'].includes(scene.visual)?304:368;
+    paintText(ctx, layout.label, 96, ['asset','lesson'].includes(scene.visual)?244:290, c.primary);
     paintText(ctx, layout.headline, 96, headingY, c.ink);
     if (layout.body) paintText(ctx, layout.body, 96, headingY+32 + layout.headline.height, c.muted);
     if (scene.kind === 'steps') {
@@ -231,10 +247,11 @@ export function makeRenderer(theme, timeline, {width = 1080, height = 1920, font
       paintText(ctx, layout.action, 140, 1360 + (116 - layout.action.height) / 2, c.white);
       line(ctx, [[832, 1403], [850, 1418], [832, 1433]], c.white, 5);
     } else if(scene.visual==='asset') materialVisual(ctx,scene,assets.get(scene.assetId),local,theme,layout.materialTop);
+    else if(scene.visual==='lesson') lessonVisual(ctx,scene,layout,theme);
     else illustration(ctx, scene.visual, local, theme, scene);
     ctx.restore();
     const countdown=countdownState(scene,local);
-    if(countdown&&scene.visual==='asset') {
+    if(countdown&&['asset','lesson'].includes(scene.visual)) {
       roundRect(ctx,72,1500,888,156,24,c.ink);
       smallText(ctx,theme.language==='ru'?'Время подумать':'Ойланып көріңіз',108,1538,42,c.white,f,700);
       ctx.beginPath();ctx.arc(874,1578,48,-Math.PI/2,-Math.PI/2+Math.PI*2*countdown.progress);

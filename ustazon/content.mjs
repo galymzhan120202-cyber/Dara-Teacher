@@ -3,6 +3,7 @@ import {validateCatalog} from './model.mjs';
 import {languageOf, callToAction} from './localize.mjs';
 import {exerciseIdentity} from './reliability.mjs';
 import {selectVerifiedTopic} from './verified-content.mjs';
+import {generateSourceTopic} from './source-content.mjs';
 
 const str = maxLength => ({type:'string', minLength:1, maxLength});
 export const SCRIPT_SCHEMA = {
@@ -152,8 +153,12 @@ export function templateDraft(brief) {
   };
 }
 
-export async function generateTopic({client,config,job,knowledge,recent=[],validateLayout=()=>{}}) {
-  if(config.content?.mode==='verified') {const topic=selectVerifiedTopic(job,recent);validateLayout(topic);return {topic,origin:'verified-material'};}
+export async function generateTopic({client,config,job,knowledge,recent=[],validateLayout=()=>{},save=async()=>{}}) {
+  if(config.content?.mode==='verified') {
+    if(job.sourceWork&&config.content.autoSources)return generateSourceTopic({client,config,job,recent,validateLayout,save});
+    try{const topic=selectVerifiedTopic(job,recent);validateLayout(topic);return {topic,origin:'verified-material'};}
+    catch(error){if(error.code!=='CONTENT_EXHAUSTED'||!config.content.autoSources)throw error;return generateSourceTopic({client,config,job,recent,validateLayout,save});}
+  }
   const brief=makeBrief(job,knowledge,recent);
   let correction='';
   for(let attempt=0;attempt<config.gemini.maxScriptAttempts;attempt++) {

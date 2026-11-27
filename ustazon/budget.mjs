@@ -112,6 +112,7 @@ export function budgetReport(config,state={},now=new Date(),preparedAudio=[]) {
     note:'Local caps are not Google quotas or a dollar cap. Zero Gemini charges require a Free Tier project with billing disabled. Other applications share its provider quota.',
     preparedAudio,reusedCtaRequests:config.gemini.voiceEnabled?reusableCtas:0,
     videosPerLocalDay:videos,expectedRequestsWithoutRetriesOrCache:{script:expectedScript,speech:expectedSpeech,total:expectedScript+expectedSpeech},
+    automaticSourceGeneration:config.content?.autoSources?{script:videos*2,speech:expectedSpeech,total:videos*2+expectedSpeech,includes:'one draft and one independent review per video',capCoversExpectedRequests:videos*2<=p.scriptRequestsPerDay&&videos*2+expectedSpeech<=config.gemini.maxDailyRequests&&expectedSpeech<=p.speechRequestsPerDay}:null,
     caps:{total:config.gemini.maxDailyRequests,script:p.scriptRequestsPerDay,speech:p.speechRequestsPerDay,minIntervalMsPerModel:p.minIntervalMs},
     capCoversExpectedRequests:expectedScript+expectedSpeech<=config.gemini.maxDailyRequests&&expectedScript<=p.scriptRequestsPerDay&&expectedSpeech<=p.speechRequestsPerDay,
     localDay:localDate(now,config.timezone),localRequests:state.requests?.[localDate(now,config.timezone)]||0,

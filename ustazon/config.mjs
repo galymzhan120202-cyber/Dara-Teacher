@@ -71,6 +71,7 @@ export function validateSettings(config) {
   if (y.expectedChannelId && !/^UC[A-Za-z0-9_-]{22}$/.test(y.expectedChannelId)) throw new Error('YouTube expectedChannelId must be a channel ID beginning with UC');
   if (y.enabled && !y.expectedChannelId) throw new Error('Set expectedChannelId before enabling YouTube');
   if(config.content&&!['verified','generated'].includes(config.content.mode))throw new Error('Unknown content mode');
+  if(config.content?.autoSources!==undefined&&typeof config.content.autoSources!=='boolean')throw new Error('autoSources must be boolean');
   if(config.runtime?.carryUnfinished!==undefined&&typeof config.runtime.carryUnfinished!=='boolean')throw new Error('carryUnfinished must be boolean');
   const r={...DEFAULT_RUNTIME,...config.runtime};
   for(const [name,min,max] of [['pollSeconds',5,300],['maxAttemptsPerDay',1,20],['retryBaseSeconds',1,3600],['retryMaxMinutes',1,1440],['minFreeMB',0,1048576],['cacheDays',1,365],['backupDays',2,365],['logDays',1,365],['logMaxMB',1,100],['renderTimeoutMinutes',1,60]]) {

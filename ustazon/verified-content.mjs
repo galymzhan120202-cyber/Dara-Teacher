@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto';
 import {validateCatalog} from './model.mjs';
 import {callToAction} from './localize.mjs';
 import {PRESENTATION_REVISION} from './presentation.mjs';
+import {assertSourceTopic,sourceCatalog} from './source-content.mjs';
 export const bank=JSON.parse(await fs.readFile(new URL('./stories.json',import.meta.url),'utf8'));
 const manifest=JSON.parse(await fs.readFile(new URL('./assets/materials/manifest.json',import.meta.url),'utf8'));
 const assets=new Map(manifest.assets.map(a=>[a.id,a]));
@@ -38,6 +39,7 @@ export function validateStoryBank() {
   return bank;
 }
 export function assertVerifiedTopic(topic) {
+  if(topic?.origin==='source-reviewed')return assertSourceTopic(topic);
   const story=bank.stories.find(s=>s.id===topic?.storyId);
   if(!story||topic.evidenceRevision!==evidenceRevision)throw contentError('This video uses outdated or unverified material. Regenerate it from the current content bank.');
   const expected=makeVerifiedTopic({id:topic.id,language:topic.language},story);
@@ -67,6 +69,7 @@ export function selectVerifiedTopic(job,recent=[]) {
 export function contentInventory(jobs=[]) {
   const used=new Set(jobs.filter(j=>j.topic).map(j=>j.topic.contentKey));
   return {revision:bank.revision,materials:new Set(bank.stories.map(s=>s.material)).size,
+    sourcePool:{topics:sourceCatalog.lessons.length,requiresGenerationAndAutomatedReview:true,remainingByLanguage:Object.fromEntries(['kk','ru'].map(language=>{const taken=new Set(jobs.filter(j=>j.topic&&j.language===language).map(j=>j.topic.sourceId).filter(Boolean));return [language,sourceCatalog.lessons.filter(l=>!taken.has(l.id)).length];}))},
     languages:Object.fromEntries(['kk','ru'].map(language=>[language,{total:bank.stories.length,remaining:bank.stories.filter(s=>!used.has(s.id+':'+language)).length}]))};
 }
 validateStoryBank();

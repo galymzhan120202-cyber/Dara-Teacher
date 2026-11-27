@@ -27,10 +27,10 @@ export async function artifactReady(job) {
   }catch(error){if(['ENOENT'].includes(error.code)||error instanceof SyntaxError)return false;throw error;}
 }
 function recentContent(state,job) {
-  return state.jobs.filter(j=>j.topic&&j.id!==job.id).map(j=>({
+  return [...state.jobs.filter(j=>j.topic&&j.id!==job.id).map(j=>({
     title:j.topic.title,language:j.language,text:j.topic.scenes.filter(s=>s.kind!=='cta').map(s=>s.narration).join(' '),
-    exerciseKey:exerciseIdentity(j.topic),date:j.date,contentKey:j.topic.contentKey,materialId:j.topic.materialId
-  }));
+    exerciseKey:exerciseIdentity(j.topic),date:j.date,contentKey:j.topic.contentKey,materialId:j.topic.materialId,sourceId:j.topic.sourceId
+  })),...state.jobs.flatMap(j=>(j.sourceRejected||[]).map(r=>({rejectedSourceId:r.sourceId,language:j.language})))];
 }
 export function reserveContent(store,job,topic) {
   if(!store)return;
@@ -77,12 +77,12 @@ export async function generateJob({job,state,save,client,config,project,knowledg
   const localized={...project,theme:localizedTheme(project.theme,job.language)};
   if(!job.topic) {
     log(job.id+': script');
-    const result=await generateTopic({client,config:renderConfig,job,knowledge,recent:recentContent(state,job),
+    const result=await generateTopic({client,config:renderConfig,job,knowledge,recent:recentContent(state,job),save,
       validateLayout:topic=>{
         makeRenderer(localized.theme,createTimeline(topic,fps),{width,height:width*16/9,fontPath:project.fontPath,captions:config.video.captions,assets:project.visualAssets});
         reserveContent(store,job,topic);
       }});
-    Object.assign(job,{topic:result.topic,scriptUsage:result.usage,scriptModel:result.origin==='gemini'?config.gemini.model:null,
+    Object.assign(job,{topic:result.topic,scriptUsage:result.usage,scriptModel:result.origin==='gemini'||result.origin==='source-reviewed'?config.gemini.model:null,
       scriptOrigin:result.origin,fallbackReason:result.fallbackReason,status:'scripted'});
     await save();
   }else reserveContent(store,job,job.topic);
@@ -103,7 +103,7 @@ export async function generateJob({job,state,save,client,config,project,knowledg
   const result=await renderVideo(localized,topic,{outputDir:job.outputDir,width,fps,draft,narrationPath,captions:config.video.captions,signal,
     timeoutMs:runtime(config).renderTimeoutMinutes*60000,onProgress:value=>log(job.id+': '+Math.round(value*100)+'%')});
   Object.assign(result.info,{narration:config.gemini.voiceEnabled?'Gemini TTS ('+config.gemini.ttsModel+', '+config.gemini.voice+')':'text-and-music',
-    scriptOrigin:job.scriptOrigin||'gemini',scriptModel:job.scriptOrigin==='gemini'?(job.scriptModel||config.gemini.model):null});
+    scriptOrigin:job.scriptOrigin||'gemini',scriptModel:['gemini','source-reviewed'].includes(job.scriptOrigin)?(job.scriptModel||config.gemini.model):null});
   if(job.fallbackReason)result.info.fallbackReason=job.fallbackReason;
   await writeJSON(path.join(job.outputDir,'metadata.json'),result.info);
   const stat=await fs.stat(result.outputPath);

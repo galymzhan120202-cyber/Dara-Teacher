@@ -6,7 +6,7 @@ import {makeCaptionTiming,validateCaptionTiming} from './caption-timing.mjs';
 import {withWebsite} from './social-links.mjs';
 
 export const KINDS = new Set(['hook', 'feature', 'steps', 'cta']);
-export const VISUALS = new Set(['stack', 'presentation', 'worksheet', 'games', 'triangle', 'file', 'counting', 'plan', 'comparison', 'cta', 'quiz', 'asset']);
+export const VISUALS = new Set(['stack', 'presentation', 'worksheet', 'games', 'triangle', 'file', 'counting', 'plan', 'comparison', 'cta', 'quiz', 'asset', 'lesson']);
 
 function requireText(value, label, max = 1000) {
   if (typeof value !== 'string' || !value.trim() || value.length > max) throw new Error(`${label}: invalid or empty text`);
@@ -38,6 +38,12 @@ export function validateCatalog(catalog) {
         if(!/^[a-z0-9-]+$/.test(scene.assetId||''))throw new Error(label+': invalid source asset');
         requireText(scene.assetCaption,label+'.assetCaption',100);
         if(scene.crop&&(!Array.isArray(scene.crop)||scene.crop.length!==4||scene.crop.some(n=>!Number.isFinite(n)||n<0||n>1)||scene.crop[2]<=0||scene.crop[3]<=0||scene.crop[0]+scene.crop[2]>1||scene.crop[1]+scene.crop[3]>1))throw new Error(label+': invalid source crop');
+      }
+      if(scene.visual==='lesson') {
+        if(!Array.isArray(scene.lesson?.cards)||scene.lesson.cards.length!==2)throw new Error(label+': exactly two lesson cards required');
+        scene.lesson.cards.forEach(t=>requireText(t,label+'.lesson.card',65));
+        requireText(scene.lesson.quote,label+'.lesson.quote',200);
+        requireText(scene.lesson.sourceLabel,label+'.lesson.sourceLabel',65);
       }
       requireText(scene.narration, `${label}.narration`, 500);
       if(scene.captionTiming)validateCaptionTiming(scene.captionTiming,scene.narration,Math.min(scene.duration,scene.speechDuration||scene.duration));

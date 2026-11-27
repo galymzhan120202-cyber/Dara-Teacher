@@ -1,0 +1,36 @@
+name: DaraUstaz source generation check
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ustazon-production
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      USTAZON_STATE_KEY: ${{ secrets.USTAZON_STATE_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_FREE_TIER_CONFIRMED: ${{ vars.GEMINI_FREE_TIER_CONFIRMED || 'false' }}
+      USTAZON_YOUTUBE_ENABLED: 'false'
+      USTAZON_BUFFER_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: ustazon/package-lock.json
+      - run: npm ci --prefix ustazon
+      - run: node ustazon/remote-state.mjs restore
+      - run: node ustazon/source-check.mjs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: source-review-${{ github.run_id }}
+          path: ustazon/source-review/
+          retention-days: 3
+          if-no-files-found: warn
