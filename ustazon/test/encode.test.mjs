@@ -52,6 +52,8 @@ test('paths are passed as argv and narration ducks music without truncating vide
   assert.ok(args.includes('voice with spaces.wav'));
   assert.ok(args.includes('music/a song.wav'));
   assert.match(args[args.indexOf('-filter_complex') + 1], /volume=0\.076/);
+  assert.match(args[args.indexOf('-filter_complex') + 1], /loudnorm=I=-16:TP=-1.5:LRA=11/);
+  assert.match(args[args.indexOf('-filter_complex') + 1], /alimiter=limit=0.95:level=false/);
   assert.ok(!args.includes('-shortest'));
   assert.ok(args.includes('-n'));
 });

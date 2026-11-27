@@ -8,7 +8,7 @@
     "start": "node cli.mjs render",
     "next": "node cli.mjs next",
     "list": "node cli.mjs list",
-    "test": "node --test test/model.test.mjs test/encode.test.mjs test/automation.test.mjs test/youtube.test.mjs test/reliability.test.mjs test/budget.test.mjs test/quality.test.mjs test/remote-state.test.mjs",
+    "test": "node --test test/model.test.mjs test/encode.test.mjs test/automation.test.mjs test/youtube.test.mjs test/reliability.test.mjs test/budget.test.mjs test/quality.test.mjs test/remote-state.test.mjs test/lesson-preparation.test.mjs",
     "daily": "node daily.mjs generate",
     "worker": "node supervisor.mjs start",
     "status": "node daily.mjs status",

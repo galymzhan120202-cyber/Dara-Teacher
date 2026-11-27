@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "revision": "2026-11-20-formats-v3",
-  "source": "Verified export: cards 47632 and 47471; classroom suggestions are original editorial text",
+  "revision": "2026-11-27-qmj-math-v4",
+  "source": "Verified source excerpts and explicitly attributed authored classroom examples; new quarter topic plans dated 2026-11-27.",
   "stories": [
     {
       "id": "urinary-observe",
@@ -1401,6 +1401,110 @@
           }
         ],
         "description": "Задание «Найдите ошибку»: сначала проверьте утверждение, затем сравните ответ с материалом. Исходный документ на казахском языке."
+      }
+    },
+    {
+      "id": "math-compare-five-six",
+      "material": "qmj-math-g01-q1",
+      "subjectTag": "математика",
+      "format": "quiz",
+      "revision": 1,
+      "sourceId": "math-cf2ef6bbfb6e",
+      "sourceRefs": [
+        "qmj_pdf_main_part2.zip/math_g01_common_main_q1.pdf#page=1",
+        "Learning objective 1.1.1.2: compare single-digit numbers. The exercise, answer and illustrations are authored examples, not copied PDF exercises."
+      ],
+      "kk": {
+        "title": "5 > 6: бірінші сыныпқа арналған қатені тап",
+        "description": "Бірінші сынып: сандарды салыстыру. Оқу мақсаты 1.1.1.2 бойынша авторлық мысал; PDF-тегі дайын тапсырма емес.",
+        "scenes": [
+          {
+            "kind": "hook",
+            "duration": 5,
+            "label": "ҚАТЕНІ ТАП",
+            "headline": "5 > 6. Дұрыс па?",
+            "body": "Екі қатарды салыстырып көріңіз.",
+            "narration": "Бес алтыдан үлкен бе? Бірінші сыныпқа арналған осы мысалдағы қатені бірге табайық.",
+            "shortNarration": "Бес алтыдан үлкен бе? Бірінші сыныпқа арналған осы мысалдағы қатені бірге табайық.",
+            "visual": "asset",
+            "assetId": "math-compare-question",
+            "assetCaption": "1.1.1.2 · 5 / 6",
+            "layout": "focus"
+          },
+          {
+            "kind": "feature",
+            "duration": 5,
+            "label": "ОЙЛАНЫП КӨР",
+            "headline": "Қай белгі дұрыс?",
+            "body": "Дөңгелектерді санап, белгі таңдаңыз.",
+            "narration": "Екі қатардағы дөңгелектерді санап шығыңыз. Бес пен алтының арасына қандай белгі қою керек?",
+            "shortNarration": "Екі қатардағы дөңгелектерді санап шығыңыз. Бес пен алтының арасына қандай белгі қою керек?",
+            "visual": "asset",
+            "assetId": "math-compare-question",
+            "assetCaption": "1.1.1.2 · 5 / 6",
+            "layout": "focus",
+            "pauseSeconds": 3
+          },
+          {
+            "kind": "feature",
+            "duration": 5,
+            "label": "ЖАУАП ЖӘНЕ ДӘЛЕЛ",
+            "headline": "5 < 6: біреуі артық",
+            "body": "Алты дөңгелек бесеуден біреуге көп.",
+            "narration": "Бес алтыдан кіші. Төменгі қатарда бір дөңгелек артық. Оқушы жауабын осылай санап дәлелдесін.",
+            "shortNarration": "Бес алтыдан кіші. Төменгі қатарда бір дөңгелек артық. Оқушы жауабын осылай санап дәлелдесін.",
+            "visual": "asset",
+            "assetId": "math-compare-answer",
+            "assetCaption": "1.1.1.2 · 5 / 6",
+            "layout": "takeaway"
+          }
+        ]
+      },
+      "ru": {
+        "title": "5 > 6: найдите ошибку в первом классе",
+        "description": "Первый класс: сравнение чисел. Авторский пример по учебной цели 1.1.1.2, а не готовое упражнение из PDF.",
+        "scenes": [
+          {
+            "kind": "hook",
+            "duration": 5,
+            "label": "НАЙДИТЕ ОШИБКУ",
+            "headline": "5 > 6. Верно?",
+            "body": "Сравните два ряда кружков.",
+            "narration": "Пять больше шести? Найдём ошибку в простом примере для первого класса.",
+            "shortNarration": "Пять больше шести? Найдём ошибку в простом примере для первого класса.",
+            "visual": "asset",
+            "assetId": "math-compare-question",
+            "assetCaption": "1.1.1.2 · 5 / 6",
+            "layout": "focus"
+          },
+          {
+            "kind": "feature",
+            "duration": 5,
+            "label": "ВРЕМЯ ПОДУМАТЬ",
+            "headline": "Какой знак подходит?",
+            "body": "Посчитайте кружки и выберите знак.",
+            "narration": "Посчитайте кружки в каждом ряду. Какой знак нужно поставить между числами пять и шесть?",
+            "shortNarration": "Посчитайте кружки в каждом ряду. Какой знак нужно поставить между числами пять и шесть?",
+            "visual": "asset",
+            "assetId": "math-compare-question",
+            "assetCaption": "1.1.1.2 · 5 / 6",
+            "layout": "focus",
+            "pauseSeconds": 3
+          },
+          {
+            "kind": "feature",
+            "duration": 5,
+            "label": "ОТВЕТ И ДОКАЗАТЕЛЬСТВО",
+            "headline": "5 < 6: на один больше",
+            "body": "В нижнем ряду лишний кружок.",
+            "narration": "Пять меньше шести. В нижнем ряду на один кружок больше. Попросите ученика показать это.",
+            "shortNarration": "Пять меньше шести. В нижнем ряду на один кружок больше. Попросите ученика показать это.",
+            "visual": "asset",
+            "assetId": "math-compare-answer",
+            "assetCaption": "1.1.1.2 · 5 / 6",
+            "layout": "takeaway"
+          }
+        ]
       }
     }
   ]

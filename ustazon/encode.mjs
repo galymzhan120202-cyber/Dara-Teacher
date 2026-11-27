@@ -50,7 +50,7 @@ export function encoderArgs({width, height, fps, duration, musicPath, musicVolum
   }
   if (narrationPath) {
     args.push('-i', narrationPath);
-    filters.push(`[${input++}:a]aresample=48000,apad,atrim=duration=${duration}[voice]`);
+    filters.push(`[${input++}:a]aresample=48000,loudnorm=I=-16:TP=-1.5:LRA=11,apad,atrim=duration=${duration}[voice]`);
     audio.push('[voice]');
   }
   if (!audio.length) {
@@ -58,11 +58,11 @@ export function encoderArgs({width, height, fps, duration, musicPath, musicVolum
     filters.push(`[${input}:a]atrim=duration=${duration}[silence]`);
     audio.push('[silence]');
   }
-  if (audio.length > 1) filters.push(`${audio.join('')}amix=inputs=${audio.length}:duration=longest:normalize=0,alimiter=limit=0.95[audio]`);
+  if (audio.length > 1) filters.push(`${audio.join('')}amix=inputs=${audio.length}:duration=longest:normalize=0,alimiter=limit=0.95:level=false[audio]`);
   else filters.push(`${audio[0]}anull[audio]`);
   args.push('-filter_complex', filters.join(';'), '-map', '0:v:0', '-map', '[audio]', '-t', String(duration),
-    '-c:v', 'libx264', '-preset', 'fast', '-crf', '20', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k',
-    '-ar', '48000', '-movflags', '+faststart', '-metadata', 'comment=Ustazon educational promotional video', outputPath);
+    '-c:v', 'libx264', '-preset', 'fast', '-crf', '18', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k',
+    '-ar', '48000', '-movflags', '+faststart', '-metadata', 'comment=DaraUstaz educational video', outputPath);
   return args;
 }
 

@@ -1,6 +1,6 @@
 import {captionCues} from './model.mjs';
 
-export const PRESENTATION_REVISION='2026-11-22-profile-link-cta-v3';
+export const PRESENTATION_REVISION='2026-11-27-legible-lessons-audio-v4';
 
 export function countdownState(scene,local) {
   if(!scene.pauseSeconds)return null;

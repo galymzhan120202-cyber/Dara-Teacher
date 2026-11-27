@@ -14,8 +14,8 @@ export function makeVerifiedTopic(job,story) {
   scenes.push({kind:'cta',duration:5,visual:'cta',narration:callToAction(job.language)});
   return {id:job.id,title:text.title,description:text.description,language:job.language,format:story.format,
     storyId:story.id,materialId:story.material,contentKey:story.id+':'+job.language,evidenceRevision,
-    tags:['Ustazon',job.language==='kk'?'мұғалім':'учитель',job.language==='kk'?'биология':'биология','shorts'],
-    sourceRefs:['Ustazon export 2026-11-13: card '+story.material,...new Set(scenes.filter(s=>s.assetId).map(s=>assets.get(s.assetId)?.sourcePath))],scenes};
+    tags:['DaraUstaz',job.language==='kk'?'мұғалім':'учитель',story.subjectTag||'биология','shorts'],
+    sourceRefs:[...(story.sourceRefs||['Ustazon export 2026-11-13: card '+story.material]),...new Set(scenes.filter(s=>s.assetId).map(s=>assets.get(s.assetId)?.sourcePath))],scenes};
 }
 export function validateStoryBank() {
   if(bank.version!==1||!bank.stories?.length)throw contentError('Empty verified content bank');

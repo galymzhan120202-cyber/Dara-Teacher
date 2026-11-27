@@ -91,23 +91,24 @@ test('publishing stays disabled until connected and does not flood missed slots'
   assert.equal(publicationDecision({...j,youtube:{}},enabled,new Date('2026-11-14T04:00:00Z')),'schedule');
   assert.equal(publicationDecision(j,enabled,new Date('2026-11-14T06:00:00Z')),'reconcile');
 });
-test('alternating languages uses every bilingual story once over eight three-video days',()=>{
-  const rotating={...config,languageRotation:{mode:'alternate-days',startDate:'2026-11-15'}},state={jobs:[]},keys=[];
+test('one video daily exhausts the current bilingual bank without repeats',()=>{
+  const rotating={...config,slots:[{id:'daily',time:'15:00',format:'material',language:'kk'}],languageRotation:{mode:'alternate-days',startDate:'2026-11-15'}},state={jobs:[]},keys=[];
   assert.equal(slotsForDate('2026-11-14',rotating),rotating.slots);
-  for(let day=0;day<8;day++) {
+  for(let day=0;day<bank.stories.length*2;day++) {
     const date=new Date(Date.UTC(2026,10,15+day)).toISOString().slice(0,10);
     const jobs=planDay(state,date,rotating);
-    assert.deepEqual(jobs.map(j=>j.language),day%2?['ru','ru','kk']:['kk','kk','ru']);
-    assert.deepEqual(jobs.map(j=>j.publishAt.slice(11,16)),['05:00','10:00','15:00']);
+    assert.deepEqual(jobs.map(j=>j.language),day%2?['ru']:['kk']);
+    assert.deepEqual(jobs.map(j=>j.publishAt.slice(11,16)),['10:00']);
     for(const job of jobs) {
       job.topic=selectVerifiedTopic(job,state.jobs.filter(j=>j.topic).map(j=>j.topic));
       keys.push(job.topic.contentKey);job.status='uploaded';job.youtube={videoId:'simulated-'+keys.length};
     }
   }
-  assert.equal(keys.length,24);assert.equal(new Set(keys).size,24);
+  assert.equal(keys.length,bank.stories.length*2);assert.equal(new Set(keys).size,keys.length);
   for(const story of bank.stories)for(const language of ['kk','ru'])assert(keys.includes(story.id+':'+language));
   assert.equal(contentInventory(state.jobs).languages.kk.remaining,0);assert.equal(contentInventory(state.jobs).languages.ru.remaining,0);
-  const ninth=planDay(state,'2026-11-23',rotating)[0];
+  const nextDate=new Date(Date.UTC(2026,10,15+bank.stories.length*2)).toISOString().slice(0,10);
+  const ninth=planDay(state,nextDate,rotating)[0];
   assert.throws(()=>selectVerifiedTopic(ninth,state.jobs.filter(j=>j.topic).map(j=>j.topic)),e=>e.code==='CONTENT_EXHAUSTED');
 });
 test('language rotation preserves planned uploads, retry history and the language of carried work',()=>{

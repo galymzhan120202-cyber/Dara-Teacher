@@ -162,7 +162,7 @@ function materialVisual(ctx,scene,asset,t,theme,topY) {
   ctx.restore();
   const caption=fitText(ctx,scene.assetCaption,{width:740,height:70,size:28,min:24,weight:650,family:f});
   paintText(ctx,caption,98,y+h-88,c.ink);
-  smallText(ctx,theme.language==='ru'?'Оригинал: казахский язык':'Түпнұсқа: қазақша',98,y+h-35,22,c.muted,f,500);
+  smallText(ctx,asset.kind==='authored-example'?(theme.language==='ru'?'Авторский пример по учебной цели':'Оқу мақсаты бойынша авторлық мысал'):(theme.language==='ru'?'Оригинал: казахский язык':'Түпнұсқа: қазақша'),98,y+h-35,22,c.muted,f,500);
 }
 
 export function makeRenderer(theme, timeline, {width = 1080, height = 1920, fontPath, captions = false, assets = new Map()} = {}) {

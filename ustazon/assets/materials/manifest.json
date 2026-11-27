@@ -55,6 +55,26 @@
       "sourceLanguage": "kk",
       "sourcePath": "screenshots/desktop/07_worksheet_card.png",
       "verifiedAt": "2026-11-14"
+    },
+    {
+      "id": "math-compare-question",
+      "file": "math-compare-question.png",
+      "sha256": "178fbfb041d5286b097bfba8d8df37e0e06491addf5eaa38510167a8743d6f9a",
+      "cardId": "qmj-math-g01-q1",
+      "kind": "authored-example",
+      "sourceLanguage": "neutral",
+      "sourcePath": "qmj_pdf_main_part2.zip/math_g01_common_main_q1.pdf#page=1; objective 1.1.1.2; authored 5-vs-6 example",
+      "verifiedAt": "2026-11-27"
+    },
+    {
+      "id": "math-compare-answer",
+      "file": "math-compare-answer.png",
+      "sha256": "e66e9ce6e7b4d4956505e703912856f64ea8ae967e12d06c046b2c061b18b754",
+      "cardId": "qmj-math-g01-q1",
+      "kind": "authored-example",
+      "sourceLanguage": "neutral",
+      "sourcePath": "qmj_pdf_main_part2.zip/math_g01_common_main_q1.pdf#page=1; objective 1.1.1.2; authored 5-vs-6 example",
+      "verifiedAt": "2026-11-27"
     }
   ]
 }

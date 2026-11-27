@@ -41,11 +41,11 @@ export class GeminiClient {
     }
   }
   async models() {return (await this.request('/models'))?.models?.map(item => item.name.replace(/^models\//, '')) || [];}
-  async generateJSON({model, prompt, schema}) {
+  async generateJSON({model, prompt, schema, temperature=.8}) {
     if (!/^[a-z0-9.-]+$/.test(model)) throw new Error('Invalid model name');
     const result = await this.request('/models/' + model + ':generateContent', {
       contents:[{role:'user', parts:[{text:prompt}]}],
-      generationConfig:{temperature:.8, maxOutputTokens:4096, responseFormat:{text:{mimeType:'APPLICATION_JSON', schema}}}
+      generationConfig:{temperature, maxOutputTokens:4096, responseFormat:{text:{mimeType:'APPLICATION_JSON', schema}}}
     });
     const candidate = result?.candidates?.[0];
     if (candidate?.finishReason && candidate.finishReason !== 'STOP') throw new GeminiError('Gemini script was not completed: ' + candidate.finishReason);
