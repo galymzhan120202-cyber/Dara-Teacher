@@ -24,7 +24,7 @@ export function zonedTime(date,time,timezone) {
 export function slotsForDate(date,config) {
   validateDate(date);
   let slots=config.slots;
-  if(config.formatRotation&&config.slots.length===1){const n=Math.floor((Date.parse(date)-Date.parse(config.formatRotation.startDate))/86400000);slots=config.slots.map(s=>({...s,format:config.formatRotation.formats[((n%3)+3)%3]}));}
+  if(config.formatRotation&&config.slots.length<=2){const n=Math.floor((Date.parse(date)-Date.parse(config.formatRotation.startDate))/86400000);slots=config.slots.map((s,i)=>({...s,format:config.formatRotation.formats[(((n*config.slots.length+i)%3)+3)%3]}));}
   if(!config.languageRotation)return slots;
   const {mode,startDate}=config.languageRotation;
   if(mode!=='alternate-days')throw new Error('Unknown language rotation mode');
@@ -36,6 +36,7 @@ export function slotsForDate(date,config) {
 export function planDay(state,date,config) {
   validateDate(date);
   const existing=state.jobs.filter(job=>job.date===date && job.slot!=='sample'&&!job.superseded&&!job.manualTest);
+  if(config.slots.length===2&&existing.length&&(existing.length!==2||existing.some(j=>!config.slots.some(s=>s.id===j.slot))))throw new Error('Review the existing daily plan before switching this day to two slots');
   if(config.slots.length===1&&existing.length>1){
     // Never silently migrate a day with an external publication in progress.
     if(existing.some(j=>j.youtube?.videoId||j.youtube?.sessionUrl||j.youtube?.initiating||Object.values(j.social||{}).some(r=>r.intent)))throw new Error('Review legacy multi-slot day before publishing with the daily limit');

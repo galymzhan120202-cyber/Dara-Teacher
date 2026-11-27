@@ -41,7 +41,7 @@ export async function loadSettings() {
 export function validateSettings(config) {
   if (config.version !== 1) throw new Error('Unknown automation configuration version');
   new Intl.DateTimeFormat('en', {timeZone:config.timezone}).format(new Date());
-  if (!Array.isArray(config.slots) || ![1,3,6].includes(config.slots.length)) throw new Error('Configure one, three or six daily slots');
+  if (!Array.isArray(config.slots) || ![1,2,3,6].includes(config.slots.length)) throw new Error('Configure one, two, three or six daily slots');
   const ids = new Set(), times = new Set();
   for (const slot of config.slots) {
     if (!/^[a-z]+$/.test(slot.id) || ids.has(slot.id) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(slot.time) || times.has(slot.time) || !['tip','material','quiz'].includes(slot.format) || !['kk','ru'].includes(slot.language)) throw new Error('Invalid or duplicate daily slot');
@@ -49,7 +49,7 @@ export function validateSettings(config) {
   }
   if(config.languageRotation!==undefined) {
     const rotation=config.languageRotation,kk=config.slots.filter(s=>s.language==='kk').length;
-    if(!rotation||rotation.mode!=='alternate-days'||!(config.slots.length===1||(config.slots.length===3&&[1,2].includes(kk))))throw new Error('Language rotation requires one slot or three mixed slots');
+    if(!rotation||rotation.mode!=='alternate-days'||!(config.slots.length===1||(config.slots.length===2&&kk===1)||(config.slots.length===3&&[1,2].includes(kk))))throw new Error('Language rotation requires one slot, two balanced slots or three mixed slots');
     validateDate(rotation.startDate);
   }
   const g = config.gemini;

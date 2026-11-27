@@ -3,15 +3,21 @@
   "timezone": "Asia/Qyzylorda",
   "slots": [
     {
-      "id": "daily",
-      "time": "15:00",
+      "id": "early",
+      "time": "18:00",
       "format": "material",
       "language": "kk"
+    },
+    {
+      "id": "late",
+      "time": "21:00",
+      "format": "quiz",
+      "language": "ru"
     }
   ],
   "languageRotation": {
     "mode": "alternate-days",
-    "startDate": "2026-11-18"
+    "startDate": "2026-11-27"
   },
   "gemini": {
     "model": "gemini-3.8-flash",
@@ -86,7 +92,7 @@
     }
   },
   "formatRotation": {
-    "startDate": "2026-11-18",
+    "startDate": "2026-11-27",
     "formats": [
       "material",
       "quiz",

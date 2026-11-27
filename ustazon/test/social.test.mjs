@@ -7,19 +7,19 @@ import {validateSettings} from '../config.mjs';
 import {selectWorkerJobs} from '../reliability.mjs';
 const production=JSON.parse(await fs.readFile(new URL('../automation.json',import.meta.url),'utf8'));
 function fixture(){
- const config=structuredClone(production);config.buffer.enabled=true;
+ const config=structuredClone(production);config.slots=[{id:'daily',time:'15:00',format:'material',language:'kk'}];config.buffer.enabled=true;
  const state={jobs:[]};const date='2026-11-19';const [job]=planDay(state,date,config);
  Object.assign(job,{outputDir:'fixture',outputSha256:'abc',topic:{title:'Тест',description:'Описание'}});
  let mutations=0,uploads=0,saves=0;
  const options={config,state,date,credentials:{},save:async()=>{saves++;},now:()=>new Date('2026-11-19T08:00:00Z'),upload:async()=>{uploads++;return {url:'https://res.cloudinary.com/test/video/upload/test.mp4',sha256:'abc'};},client:{channel:async id=>({service:id===config.buffer.channels.instagram?'instagram':'tiktok'}),create:async input=>{assert(saves>=2);mutations++;return {id:input.channelId,status:'scheduled',schedulingType:'automatic'};},get:async id=>({id,status:'sent',externalLink:'https://example.com/post'})}};
  return {options,job,counts:()=>({mutations,uploads,saves})};
 }
-test('one daily video alternates languages at 15:00 for a year, all formats rotate',()=>{
+test('two daily videos at 18:00 and 21:00 balance languages and rotate formats for a year',()=>{
  validateSettings(production);assert.equal(production.buffer.enabled,false);assert.equal(production.youtube.enabled,false);
  const formats=new Set();
  for(let n=0;n<365;n++){
-  const date=new Date(Date.UTC(2026,10,18+n)).toISOString().slice(0,10),state={jobs:[]};
-  const jobs=planDay(state,date,production);assert.equal(jobs.length,1);assert.equal(jobs[0].language,n%2?'ru':'kk');assert.equal(jobs[0].publishAt,date+'T10:00:00.000Z');formats.add(jobs[0].format+jobs[0].language);
+  const date=new Date(Date.parse(production.languageRotation.startDate)+n*86400000).toISOString().slice(0,10),state={jobs:[]};
+  const jobs=planDay(state,date,production);assert.equal(jobs.length,2);assert.deepEqual(jobs.map(j=>j.language),n%2?['ru','kk']:['kk','ru']);assert.deepEqual(jobs.map(j=>j.publishAt),[date+'T13:00:00.000Z',date+'T16:00:00.000Z']);for(const j of jobs)formats.add(j.format+j.language);assert.deepEqual(planDay(state,date,production),jobs);
  }assert.equal(formats.size,6);
 });
 test('disabled publishing and STOP do not call external services',async()=>{
@@ -73,7 +73,8 @@ test('GraphQL mutation network failures are not retried',async()=>{
  let calls=0;const client=new BufferClient('test',async()=>{calls++;throw new Error('timeout');});await assert.rejects(client.create({}));assert.equal(calls,1);
 });
 test('legacy multi-slot unpublished day migrates to one; published day fails closed',()=>{
+ const one={...structuredClone(production),slots:[{id:'daily',time:'15:00',language:'kk',format:'material'}],languageRotation:{mode:'alternate-days',startDate:'2026-11-18'}};
  const state={jobs:[{id:'a',date:'2026-11-19',slot:'morning',language:'kk'},{id:'b',date:'2026-11-19',slot:'evening',language:'ru'}]};
- assert.equal(planDay(state,'2026-11-19',production).length,1);assert(state.jobs[0].superseded);
- const active={jobs:[{id:'a',date:'2026-11-19',slot:'morning',youtube:{videoId:'already'}},{id:'b',date:'2026-11-19',slot:'evening'}]};assert.throws(()=>planDay(active,'2026-11-19',production),/Review legacy/);
+ assert.equal(planDay(state,'2026-11-19',one).length,1);assert(state.jobs[0].superseded);
+ const active={jobs:[{id:'a',date:'2026-11-19',slot:'morning',youtube:{videoId:'already'}},{id:'b',date:'2026-11-19',slot:'evening'}]};assert.throws(()=>planDay(active,'2026-11-19',one),/Review legacy/);
 });

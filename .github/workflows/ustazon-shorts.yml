@@ -71,7 +71,7 @@ jobs:
         run: node ustazon/daily.mjs social-check
       - name: Generate and schedule verified videos
         if: ${{ !inputs.check_only && vars.USTAZON_AUTOMATION_ENABLED == 'true' }}
-        run: node ustazon/daily.mjs worker --once
+        run: node ustazon/actions-cycle.mjs
       - name: Report queue and publication receipts
         if: always() && steps.restore.outcome == 'success'
         run: node ustazon/daily.mjs status
