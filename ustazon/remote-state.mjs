@@ -3,6 +3,7 @@ import path from 'node:path';
 import {createCipheriv,createDecipheriv,randomBytes,randomUUID,createHash} from 'node:crypto';
 import {gzipSync,gunzipSync} from 'node:zlib';
 import {fileURLToPath} from 'node:url';
+import automation from './automation.json' with {type:'json'};
 const TAG='ustazon-runtime-state-v1',PREFIX='ustazon-state-',MAX=96*1024*1024;
 function fail(message){throw Object.assign(new Error(message),{code:'REMOTE_STATE_FAILED'});}
 export function stateKey(value) {
@@ -112,7 +113,7 @@ export class GitHubState {
       const audio=path.join(baseDir,'.state','audio');
       for(const name of await fs.readdir(audio).catch(e=>{if(e.code==='ENOENT')return [];throw e;}))if(/^[a-f0-9]{64}\.wav$/.test(name))await add('.state/audio/'+name,path.join(audio,name));
       const seen=new Set();
-      for(const job of state.jobs.filter(j=>j.outputDir&&!j.mediaRemoved&&((!j.youtube?.videoId&&j.status!=='uploaded')||(j.socialEligible&&['instagram','tiktok'].some(p=>!j.social?.[p]?.postId))))) {
+      for(const job of state.jobs.filter(j=>j.outputDir&&!j.mediaRemoved&&((!j.youtube?.videoId&&j.status!=='uploaded')||(j.socialEligible&&Object.keys(automation.buffer.channels).some(p=>!j.social?.[p]?.postId))))) {
         for(const name of ['video.mp4','metadata.json','storyboard.png','thumbnail.png','captions.srt','narration.txt']) {
           const source=path.join(job.outputDir,name),rel=path.relative(baseDir,source).replaceAll('\\','/');
           if(!allowedStatePath(rel)||seen.has(rel))continue;

@@ -54,3 +54,15 @@ test('a corrupt newest snapshot is never replaced with an older history',async t
   await assert.rejects(remote.restore(dir),{code:'REMOTE_STATE_FAILED'});
   assert.equal(await fs.access(path.join(dir,'.state','bot.sqlite')).then(()=>true,()=>false),false);
 });
+
+test('checkpoint keeps the video until the newly configured Threads destination has a receipt',async t=>{
+ let store;t.after(()=>store?.close());const dir=await temp(t);store=await openStore(path.join(dir,'.state'));store.acquire();
+ const outputDir=path.join(dir,'output','daily','2026-12-06','threads-fixture');await fs.mkdir(outputDir,{recursive:true});await fs.writeFile(path.join(outputDir,'video.mp4'),'fixture');
+ const state=store.load();state.jobs.push({id:'threads-fixture',date:'2026-12-06',status:'uploaded',youtube:{videoId:'sent'},outputDir,socialEligible:true,social:{instagram:{postId:'ig'},tiktok:{postId:'tt'}}});store.save(state);
+ const mock=api(),remote=new GitHubState({repo,token:'mock-token',key:keyString,fetchImpl:mock.fetchImpl});
+ await remote.checkpoint(store,state,dir);
+ const latest=()=>openState([...mock.files.values()].filter(f=>f.name.startsWith('ustazon-state-')).at(-1).data,key,repo);
+ assert(latest().files.some(f=>f.path.endsWith('/video.mp4')));
+ state.jobs[0].social.threads={postId:'th'};store.save(state);await remote.checkpoint(store,state,dir);
+ assert(!latest().files.some(f=>f.path.endsWith('/video.mp4')));store.release();
+});

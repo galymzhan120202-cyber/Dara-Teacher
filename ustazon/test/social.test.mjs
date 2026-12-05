@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import {runSocial,postInput,BufferClient,uploadSignature} from '../social.mjs';
+import {runSocial,postInput,BufferClient,uploadSignature,verifyHostedVideo} from '../social.mjs';
+import {createHash} from 'node:crypto';
 import {planDay,slotsForDate} from '../schedule.mjs';
 import {validateSettings} from '../config.mjs';
 import {selectWorkerJobs} from '../reliability.mjs';
 const production=JSON.parse(await fs.readFile(new URL('../automation.json',import.meta.url),'utf8'));
 function fixture(){
- const config=structuredClone(production);config.slots=[{id:'daily',time:'15:00',format:'material',language:'kk'}];config.buffer.enabled=true;
+ const config=structuredClone(production);delete config.buffer.channels.threads;config.slots=[{id:'daily',time:'15:00',format:'material',language:'kk'}];config.buffer.enabled=true;
  const state={jobs:[]};const date='2026-11-19';const [job]=planDay(state,date,config);
  Object.assign(job,{outputDir:'fixture',outputSha256:'abc',topic:{title:'Тест',description:'Описание'}});
  let mutations=0,uploads=0,saves=0;
@@ -39,6 +40,50 @@ test('manual test is isolated from daily planning, carry-over, worker and defaul
 test('one upload, two independent posts; restarts reconcile without duplicates',async()=>{
  const f=fixture();await runSocial(f.options);assert.equal(f.counts().mutations,2);assert.equal(f.counts().uploads,1);
  await runSocial(f.options);assert.equal(f.counts().mutations,2);assert.equal(f.job.social.instagram.status,'sent');
+});
+
+test('Threads shares the daily videos and media, with no duplicates after restart',async()=>{
+ const f=fixture();Object.assign(f.options.config.buffer.channels,{threads:production.buffer.channels.threads});
+ f.options.client.channel=async id=>({service:Object.entries(f.options.config.buffer.channels).find(([,v])=>v===id)[0]});
+ await runSocial(f.options);assert.equal(f.counts().mutations,3);assert.equal(f.counts().uploads,1);assert.equal(f.job.social.threads.status,'scheduled');
+ await runSocial(f.options);assert.equal(f.counts().mutations,3);assert.equal(f.job.social.threads.status,'sent');
+});
+
+test('Threads captions preserve all four links and fit Cyrillic and emoji byte limits',()=>{
+ const f=fixture();
+ for(const language of ['kk','ru'])for(const title of ['Қатені тап','Сравните рисунки','Қазақша😀'.repeat(200)]){
+  f.job.language=language;f.job.topic={title,description:'Описание '.repeat(200)};
+  const input=postInput(f.job,'threads',production.buffer.channels.threads,'https://res.cloudinary.com/test/video/upload/test.mp4',{draft:true});
+  assert(Buffer.byteLength(input.text)<=500);assert(!input.text.includes('\uFFFD'));
+  for(const link of ['https://ustaz.daralearn.kz/','https://www.instagram.com/daraustaz/','https://www.tiktok.com/@dara.ustaz','https://www.youtube.com/@DaraUstaz'])assert(input.text.includes(link));
+  assert.equal(input.saveToDraft,true);assert.equal(input.schedulingType,'automatic');assert.equal(input.dueAt,f.job.publishAt);assert.equal(input.assets.length,1);assert.equal(input.metadata,undefined);
+ }
+});
+
+test('new channel uses verified hosted media when local artifacts have expired',async()=>{
+ const f=fixture();await runSocial(f.options);
+ f.options.config.buffer.channels.threads=production.buffer.channels.threads;
+ f.options.client.channel=async()=>({service:'threads'});f.options.ready=async()=>false;
+ f.options.verifyHosted=async()=>false;await runSocial(f.options);assert.equal(f.counts().mutations,2);
+ f.options.verifyHosted=async()=>true;await runSocial(f.options);assert.equal(f.counts().mutations,3);assert.equal(f.counts().uploads,1);
+ await runSocial(f.options);assert.equal(f.counts().mutations,3);
+});
+
+test('hosted recovery rejects changed bytes, untrusted hosts and redirects',async()=>{
+ const bytes=Buffer.alloc(200,7),sha256=createHash('sha256').update(bytes).digest('hex');
+ const job={outputSha256:sha256,hostedMedia:{url:'https://res.cloudinary.com/our-cloud/video/upload/test.mp4',sha256,bytes:200}};
+ const credentials={cloudName:'our-cloud'};
+ const fetcher=async(url,options)=>{assert.equal(options.redirect,'error');return new Response(bytes);};
+ assert.equal(await verifyHostedVideo(job,credentials,{fetcher}),true);
+ assert.equal(await verifyHostedVideo(job,credentials,{fetcher:async()=>new Response(Buffer.alloc(200,8))}),false);
+ job.hostedMedia.url='https://res.cloudinary.com/another-cloud/video/upload/test.mp4';
+ assert.equal(await verifyHostedVideo(job,credentials,{fetcher:async()=>{throw Error('must not fetch');}}),false);
+});
+
+test('Buffer configuration accepts optional Threads and rejects unknown or duplicate channels',()=>{
+ validateSettings(production);
+ const c=structuredClone(production);c.buffer.channels.threads=c.buffer.channels.instagram;assert.throws(()=>validateSettings(c),/Buffer/);
+ delete c.buffer.channels.threads;c.buffer.channels.unknown='a'.repeat(24);assert.throws(()=>validateSettings(c),/Buffer/);
 });
 test('lost create response cannot trigger duplicate on restart; other platform succeeds',async()=>{
  const f=fixture(),create=f.options.client.create;let failed=false;

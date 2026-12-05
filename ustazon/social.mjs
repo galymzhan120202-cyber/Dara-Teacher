@@ -44,16 +44,44 @@ export async function uploadVideo(file,credentials,{fetcher=fetch,expectedHash}=
 }
 
 export function postInput(job,platform,channelId,url,{draft=false}={}) {
-  if(!['instagram','tiktok'].includes(platform))throw new Error('Unsupported platform');
+  if(!['instagram','tiktok','threads'].includes(platform))throw new Error('Unsupported platform');
   if(!url?.startsWith('https://res.cloudinary.com/'))throw new Error('Verified HTTPS media URL required');
   const topic=job.voicedTopic||job.topic;
   const other=platform==='tiktok'?'instagram':'tiktok';
   const heading=(job.language||topic.language)==='ru'?'Мы также здесь:':'Біз басқа желілерде:';
   const links=[heading,(other==='instagram'?'Instagram':'TikTok')+': '+socialLinks[other],'YouTube: '+socialLinks.youtube].join('\n');
-  const text=[topic.title,withWebsite(topic.description),links].filter(Boolean).join('\n\n');
+  const text=platform==='threads'?threadsCaption(topic,job.language||topic.language):[topic.title,withWebsite(topic.description),links].filter(Boolean).join('\n\n');
   if(!text||text.length>2200)throw new Error('Invalid social caption');
   return {channelId,text,assets:[{video:{url}}],schedulingType:'automatic',mode:'customScheduled',dueAt:job.publishAt,saveToDraft:draft,aiAssisted:true,
-    metadata:platform==='instagram'?{instagram:{type:'reel',shouldShareToFeed:true,isAiGenerated:true}}:{tiktok:{isAiGenerated:true}},source:'ustazon'};
+    ...(platform==='threads'?{}:{metadata:platform==='instagram'?{instagram:{type:'reel',shouldShareToFeed:true,isAiGenerated:true}}:{tiktok:{isAiGenerated:true}}}),source:'ustazon'};
+}
+
+// Buffer counts Threads' 500 limit in UTF-8 bytes. Keep complete links and a
+// visible AI disclosure (Threads has no isAiGenerated metadata input).
+export function threadsCaption(topic,language) {
+  const footer=[language==='ru'?'Создано с помощью ИИ.':'ЖИ көмегімен жасалған.',
+    'DaraUstaz: '+socialLinks.website,'Instagram: '+socialLinks.instagram,
+    'TikTok: '+socialLinks.tiktok,'YouTube: '+socialLinks.youtube].join('\n');
+  const limit=500-Buffer.byteLength('\n\n'+footer);
+  let title=String(topic.title||'').trim();
+  if(!title)throw new Error('Threads title is required');
+  if(Buffer.byteLength(title)>limit){let short='';for(const char of title){if(Buffer.byteLength(short+char+'…')>limit)break;short+=char;}title=short.trimEnd()+'…';}
+  const full=[title,topic.description,footer].filter(Boolean).join('\n\n');
+  return Buffer.byteLength(full)<=500?full:title+'\n\n'+footer;
+}
+
+// Completed videos may already have left the encrypted local-media checkpoint
+// when a new channel is connected. Reuse only the exact hashed hosted MP4.
+export async function verifyHostedVideo(job,credentials,{fetcher=fetch}={}) {
+  const media=job.hostedMedia;
+  if(!media||media.sha256!==job.outputSha256||!/^\w[\w-]*$/.test(credentials.cloudName||''))return false;
+  const prefix='https://res.cloudinary.com/'+credentials.cloudName+'/video/upload/';
+  if(!media.url?.startsWith(prefix)||!/^[a-f0-9]{64}$/.test(job.outputSha256||''))return false;
+  const response=await fetcher(media.url,{redirect:'error',signal:AbortSignal.timeout(120000)});
+  if(!response.ok||!response.body)return false;
+  const digest=createHash('sha256');let size=0;
+  for await(const chunk of response.body){size+=chunk.length;if(size>100*1024*1024)throw new Error('Hosted video too large');digest.update(chunk);}
+  return size>100&&size===media.bytes&&digest.digest('hex')===job.outputSha256;
 }
 
 export async function checkSocial(config,credentials,client=new BufferClient(credentials.bufferToken)) {
@@ -68,7 +96,7 @@ export async function checkSocial(config,credentials,client=new BufferClient(cre
 
 // Each intent is durably checkpointed before the external write. Uncertain writes
 // require manual reconciliation, never automatic re-creation.
-export async function runSocial({state,date,config,credentials,save,claim=()=>{},ready=async()=>true,validate=()=>{},client=new BufferClient(credentials.bufferToken),upload=uploadVideo,now=()=>new Date(),stopped=async()=>false,onlyJobId=null}) {
+export async function runSocial({state,date,config,credentials,save,claim=()=>{},ready=async()=>true,verifyHosted=verifyHostedVideo,validate=()=>{},client=new BufferClient(credentials.bufferToken),upload=uploadVideo,now=()=>new Date(),stopped=async()=>false,onlyJobId=null}) {
   if(!config.buffer?.enabled||await stopped())return;
   for(const job of state.jobs){
     if(onlyJobId&&job.id!==onlyJobId||job.manualTest&&job.id!==onlyJobId)continue;
@@ -82,7 +110,11 @@ export async function runSocial({state,date,config,credentials,save,claim=()=>{}
     if(job.date!==date||job.socialEligible!==true||!job.outputDir||!job.outputSha256)continue;
     if(+now()-Date.parse(job.publishAt)>config.maxLatenessMinutes*60000)continue;
     if(Date.parse(job.publishAt)-+now()<120000)continue; // Buffer needs time to fetch/process the video; no late flood.
-    if(!await ready(job))continue;
+    if(Object.keys(config.buffer.channels).every(p=>job.social?.[p]?.intent||job.social?.[p]?.postId))continue;
+    if(!await ready(job)){
+      try{if(!await verifyHosted(job,credentials))continue;}
+      catch{job.socialErrors||={};job.socialErrors.media='Hosted video verification failed';await save();continue;}
+    }
     validate(job);
     job.social||={};
     for(const [platform,channelId] of Object.entries(config.buffer.channels)){
@@ -95,12 +127,13 @@ export async function runSocial({state,date,config,credentials,save,claim=()=>{}
         if(!job.hostedMedia){job.hostedMedia=await upload(path.join(job.outputDir,'video.mp4'),credentials,{expectedHash:job.outputSha256});await save();}
         if(job.hostedMedia.sha256!==job.outputSha256)throw new Error('Hosted video checksum mismatch');
       }catch{job.socialErrors||={};job.socialErrors[platform]='Media upload or channel check failed';await save();continue;}
+      const input=postInput(job,platform,channelId,job.hostedMedia.url);
       await claim('buffer:'+channelId,job.outputSha256,job.id);
       const receipt=job.social[platform]={intent:true,channelId,startedAt:now().toISOString(),status:'uncertain'};
       await save(); // Never issue a mutation if durable checkpointing failed.
       if(await stopped())return;
       try{
-        const post=await client.create(postInput(job,platform,channelId,job.hostedMedia.url));
+        const post=await client.create(input);
         Object.assign(receipt,{postId:post.id,status:post.status,externalLink:post.externalLink});
         if(post.schedulingType!=='automatic')receipt.status='attention';
       }catch{receipt.status='uncertain';}

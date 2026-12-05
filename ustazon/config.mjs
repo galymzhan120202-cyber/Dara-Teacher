@@ -55,7 +55,7 @@ export function validateSettings(config) {
   const g = config.gemini;
   if(config.formatRotation){validateDate(config.formatRotation.startDate);if(config.formatRotation.formats?.length!==3||[...config.formatRotation.formats].sort().join(',')!=='material,quiz,tip')throw new Error('Invalid format rotation');}
   if(config.buffer){
-    if(typeof config.buffer.enabled!=='boolean'||!config.buffer.channels||Object.keys(config.buffer.channels).sort().join(',')!=='instagram,tiktok'||Object.values(config.buffer.channels).some(id=>!/^[a-f0-9]{24}$/.test(id)))throw new Error('Invalid Buffer configuration');
+    if(typeof config.buffer.enabled!=='boolean'||!config.buffer.channels||!['instagram,tiktok','instagram,threads,tiktok'].includes(Object.keys(config.buffer.channels).sort().join(','))||Object.values(config.buffer.channels).some(id=>!/^[a-f0-9]{24}$/.test(id))||new Set(Object.values(config.buffer.channels)).size!==Object.keys(config.buffer.channels).length)throw new Error('Invalid Buffer configuration');
   }
   if (!g || !/^[a-z0-9.-]+$/.test(g.model) || !/^[a-z0-9.-]+$/.test(g.ttsModel) || !/^[A-Za-z0-9_-]+$/.test(g.voice)) throw new Error('Invalid Gemini model or voice');
   if (!Number.isInteger(g.maxDailyRequests) || g.maxDailyRequests < 1 || g.maxDailyRequests > 100 || !Number.isInteger(g.maxScriptAttempts) || g.maxScriptAttempts < 1 || g.maxScriptAttempts > 3) throw new Error('Invalid Gemini request limits');
