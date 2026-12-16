@@ -61,7 +61,8 @@ export class GeminiClient {
       contents:[{role:'user', parts:[legacy ? {text:'Read only this ' + (language === 'ru' ? 'Russian' : 'Kazakh') + ' text naturally, clearly and at a lively conversational pace: ' + text} :
         {text, speech_metadata:{style:'Native ' + (language === 'ru' ? 'Russian' : 'Kazakh') + ' pronunciation, warm and confident teacher, lively but clear conversational pace. Read the exact transcript.'}}]}],
       generationConfig:{responseModalities:['AUDIO'], speechConfig:{voiceConfig:legacy ? {prebuiltVoiceConfig:{voiceName:voice}} : {voice}}}
-    },{timeoutMs:Math.max(this.timeoutMs,180000)});
+    // Long narration can take minutes; a premature timeout still spends a free-tier request.
+    },{timeoutMs:Math.max(this.timeoutMs,300000)});
     const part = result?.candidates?.[0]?.content?.parts?.find(item => item.inlineData?.data)?.inlineData;
     if (!part) throw new GeminiError('Gemini returned no narration audio');
     const data = Buffer.from(part.data, 'base64');

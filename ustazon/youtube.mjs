@@ -118,18 +118,27 @@ export function uploadURL(value) {
   if(url.protocol!=='https:'||url.hostname!=='www.googleapis.com'||url.port||url.username||url.password||url.pathname!=='/upload/youtube/v3/videos')throw new Error('Untrusted YouTube upload session URL');
   return url.toString();
 }
+// YouTube rejects titles containing ASCII < or > (HTTP 400 invalidTitle), which
+// math lessons produce ("5 > 3"). Fullwidth signs keep the meaning.
+export function youtubeTitle(value) {
+  const chars=[...String(value||'').replace(/</g,'＜').replace(/>/g,'＞').replace(/[\u0000-\u001f\u007f]+/g,' ').replace(/\s+/g,' ').trim()];
+  if(chars.length<=100)return chars.join('');
+  const cut=chars.slice(0,99).join(''),space=cut.lastIndexOf(' ');
+  return (space>60?cut.slice(0,space):cut).trim()+'…';
+}
 export function uploadMetadata(info,publishAt,mode,now=new Date()) {
   if(info.status!=='complete'||info.draft)throw new Error('Only a completed production video can be uploaded');
   if(!['kk','ru'].includes(info.language))throw new Error('Video language is missing');
   const heading=info.language==='ru'?'Мы также здесь:':'Біз басқа желілерде:';
   const description=[withWebsite(info.description),[heading,'TikTok: '+socialLinks.tiktok,'Instagram: '+socialLinks.instagram].join('\n')].filter(Boolean).join('\n\n');
-  if(!info.title||info.title.length>100||description.length>5000)throw new Error('Invalid video metadata');
+  const title=youtubeTitle(info.title);
+  if(!title||description.length>5000)throw new Error('Invalid video metadata');
   const status={privacyStatus:'public',selfDeclaredMadeForKids:false};
   if(mode==='schedule') {
     if(Date.parse(publishAt)<=now.getTime()+120000)throw new Error('Scheduled publication must be more than two minutes in the future');
     status.privacyStatus='private';status.publishAt=publishAt;
   }else if(mode!=='now')throw new Error('Invalid publication mode');
-  return {snippet:{title:info.title,description,tags:[...(info.tags||[]),'ustazon_job_'+createHash('sha256').update(info.topicId||info.title).digest('hex').slice(0,20)],categoryId:info.categoryId||'27',
+  return {snippet:{title,description,tags:[...(info.tags||[]),'ustazon_job_'+createHash('sha256').update(info.topicId||info.title).digest('hex').slice(0,20)],categoryId:info.categoryId||'27',
     defaultLanguage:info.language,defaultAudioLanguage:info.language},status};
 }
 export async function resumableUpload({file,body,record,save,token,fetchImpl=fetch,reserve=async()=>{},reconcileOnly=false,signal}) {

@@ -35,7 +35,7 @@ test('unconfirmed free tier and unreviewed models never send a generation reques
 test('report calculates the three-video budget without assuming account quotas',()=>{
   const report=budgetReport(base,{},new Date('2026-11-14T10:00:00Z'));
   assert.deepEqual(report.expectedRequestsWithoutRetriesOrCache,{script:0,speech:12,total:12});
-  assert.equal(report.caps.total,16);assert.equal(report.freeTierConfirmed,false);
+  assert.equal(report.caps.total,22);assert.equal(report.freeTierConfirmed,false);
   assert.equal(report.providerQuotaKnown,true);assert.equal(report.providerRemainingQuotaKnown,false);assert.equal(report.capCoversExpectedRequests,false);
   const prepared=budgetReport(base,{},new Date('2026-11-14T10:00:00Z'),[{language:'kk',available:true},{language:'ru',available:true}]);
   assert.deepEqual(prepared.expectedRequestsWithoutRetriesOrCache,{script:0,speech:9,total:9});
@@ -81,9 +81,9 @@ test('Pacific quotas survive Kazakhstan midnight and follow both DST transitions
   assert.equal(h.saves,2);
 });
 test('legacy counters are retained conservatively for the initial quota day only',async()=>{
-  const h=harness(config(),{jobs:[],requests:{'2026-11-14':6}});
+  const h=harness(config(),{jobs:[],requests:{'2026-11-14':12}});
   await assert.rejects(h.guard({endpoint:script}),{code:'GEMINI_DAILY_BUDGET'});
-  assert.equal(h.state.requests['2026-11-14'],6);
+  assert.equal(h.state.requests['2026-11-14'],12);
   h.setTime('2026-11-15T08:03:00Z');
   await h.guard({endpoint:script});assert.equal(h.state.requests['2026-11-15'],1);
 });

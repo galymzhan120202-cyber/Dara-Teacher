@@ -75,6 +75,10 @@ jobs:
       - name: Report queue and publication receipts
         if: always() && steps.restore.outcome == 'success'
         run: node ustazon/daily.mjs status
+      - name: Fail when publishing has stalled
+        if: ${{ !inputs.check_only && vars.USTAZON_AUTOMATION_ENABLED == 'true' && steps.restore.outcome == 'success' }}
+        shell: bash
+        run: node ustazon/daily.mjs status | node ustazon/stall-check.mjs
       - name: Prepare review files
         if: always() && steps.restore.outcome == 'success'
         run: node ustazon/review.mjs

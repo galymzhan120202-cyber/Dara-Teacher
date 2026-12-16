@@ -25,12 +25,12 @@
     "ttsModel": "gemini-3.8-flash-tts",
     "voice": "Kore",
     "maxScriptAttempts": 2,
-    "maxDailyRequests": 16,
+    "maxDailyRequests": 22,
     "templateFallback": true,
     "freeTier": {
       "mode": "free-only",
       "confirmed": false,
-      "scriptRequestsPerDay": 6,
+      "scriptRequestsPerDay": 12,
       "speechRequestsPerDay": 10,
       "minIntervalMs": 61000,
       "observedLimits": {

@@ -71,6 +71,13 @@ test('scheduled uploads start private with the correct language and never use a 
   assert.throws(()=>uploadMetadata({...info,draft:true},null,'now'),/production/);
   assert.throws(()=>uploadMetadata(info,'2026-11-14T08:00:00Z','schedule',new Date('2026-11-14T09:00:00Z')),/future/);
 });
+test('titles never contain characters or lengths that YouTube rejects as invalidTitle',()=>{
+  const info={status:'complete',draft:false,description:'Описание',language:'ru'};
+  assert.equal(uploadMetadata({...info,title:'Сравнение: 5 > 3 и 2 <\n 4'},null,'now').snippet.title,'Сравнение: 5 ＞ 3 и 2 ＜ 4');
+  const long=uploadMetadata({...info,title:'Сравнение дробей '.repeat(10)},null,'now').snippet.title;
+  assert.ok([...long].length<=100&&long.endsWith('…')&&!/\s…$/.test(long));
+  assert.throws(()=>uploadMetadata({...info,title:'  '},null,'now'),/metadata/);
+});
 test('ambiguous final upload resumes the same session without creating a duplicate',async t=>{
   const dir=await fs.mkdtemp(path.join(os.tmpdir(),'ustazon-upload-'));t.after(()=>fs.rm(dir,{recursive:true,force:true}));
   const file=path.join(dir,'video.mp4');await fs.writeFile(file,Buffer.from('example video'));
